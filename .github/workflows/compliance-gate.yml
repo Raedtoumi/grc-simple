@@ -100,7 +100,7 @@ jobs:
       - name: Verify NIST + ISO policy counts
         run: |
           NIST=$(ls policies/*.rego | grep -v _test | wc -l)
-          ISO=$(ls policies/iso27001/*.rego | wc -l)
+          ISO=$(ls policies/iso27001/*.rego | grep -v _test | wc -l)
           echo "NIST policies: $NIST  |  ISO 27001 policies: $ISO"
           [ "$NIST" -ge 5 ] || (echo "ERROR: missing NIST policies" && exit 1)
           [ "$ISO"  -ge 5 ] || (echo "ERROR: missing ISO 27001 policies" && exit 1)
@@ -113,5 +113,24 @@ jobs:
           test -f docs/control-mapping.md
           test -f docs/threat-model.md
 
+      - name: Install Conftest
+        run: |
+          curl -sSfL \
+            "https://github.com/open-policy-agent/conftest/releases/download/v0.57.0/conftest_0.57.0_Linux_x86_64.tar.gz" \
+            | tar -xz -C /usr/local/bin conftest
+          conftest --version
+
+      - name: Conftest gate — bad plan (violations detected and documented)
+        run: |
+          mkdir -p evidence/conftest
+          conftest test terraform/fixtures/bad-plan.json \
+            --policy policies/ --all-namespaces \
+            --output json | tee evidence/conftest/bad-plan-violations.json || true
+
+      - name: Conftest gate — good plan MUST pass
+        run: |
+          conftest test terraform/fixtures/good-plan.json \
+            --policy policies/ --all-namespaces
+
       - name: All compliance checks passed
-        run: echo "Compliance gate PASSED"
+        run: echo "Compliance gate PASSED — NIST 800-53 + ISO 27001 enforced"

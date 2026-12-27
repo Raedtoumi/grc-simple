@@ -1,0 +1,38 @@
+{
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "google_compute_firewall.open_ssh",
+          "type": "google_compute_firewall",
+          "name": "open_ssh",
+          "values": {
+            "direction": "INGRESS",
+            "source_ranges": ["0.0.0.0/0"],
+            "allow": [{"protocol": "tcp", "ports": ["22"]}]
+          }
+        },
+        {
+          "address": "google_storage_bucket.no_encryption",
+          "type": "google_storage_bucket",
+          "name": "no_encryption",
+          "values": {
+            "uniform_bucket_level_access": false,
+            "public_access_prevention": "inherited",
+            "encryption": [],
+            "labels": {}
+          }
+        },
+        {
+          "address": "google_logging_project_bucket_config.unlocked",
+          "type": "google_logging_project_bucket_config",
+          "name": "unlocked",
+          "values": {
+            "locked": false,
+            "retention_days": 30
+          }
+        }
+      ]
+    }
+  }
+}
