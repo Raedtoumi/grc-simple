@@ -1,0 +1,46 @@
+{
+  "schema": "nist-iso-crosswalk-v1",
+  "description": "Bidirectional mapping: NIST SP 800-53 Rev 5 <-> ISO/IEC 27001:2022 Annex A",
+  "mappings": [
+    {
+      "nist_id": "SC-7",
+      "nist_title": "Boundary Protection",
+      "iso_id": "A.8.20",
+      "iso_title": "Network Security Controls",
+      "policy_file": "policies/sc7_boundary.rego",
+      "iso_policy_file": "policies/iso27001/a8_20_network.rego"
+    },
+    {
+      "nist_id": "SC-28",
+      "nist_title": "Protection of Information at Rest",
+      "iso_id": "A.8.24",
+      "iso_title": "Use of Cryptography",
+      "policy_file": "policies/sc28_encryption.rego",
+      "iso_policy_file": "policies/iso27001/a8_24_crypto.rego"
+    },
+    {
+      "nist_id": "AC-3",
+      "nist_title": "Access Enforcement",
+      "iso_id": "A.8.3",
+      "iso_title": "Information Access Restriction",
+      "policy_file": "policies/ac3_access.rego",
+      "iso_policy_file": "policies/iso27001/a8_3_access.rego"
+    },
+    {
+      "nist_id": "CM-6",
+      "nist_title": "Configuration Settings",
+      "iso_id": "A.8.9",
+      "iso_title": "Configuration Management",
+      "policy_file": "policies/cm6_labels.rego",
+      "iso_policy_file": "policies/iso27001/a8_9_config.rego"
+    },
+    {
+      "nist_id": "AU-9",
+      "nist_title": "Protection of Audit Information",
+      "iso_id": "A.8.15",
+      "iso_title": "Logging",
+      "policy_file": "policies/au9_logging.rego",
+      "iso_policy_file": "policies/iso27001/a8_15_logging.rego"
+    }
+  ]
+}

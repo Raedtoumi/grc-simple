@@ -1,0 +1,118 @@
+name: Compliance Gate — NIST 800-53 + ISO 27001:2022
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * *"  # nightly drift detection
+
+env:
+  OPA_VERSION: "1.1.0"
+
+jobs:
+  # ── 1. IaC security scan (Tier 0 gate) ─────────────────────────────────────
+  security-scan:
+    name: IaC Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+
+      - name: terraform fmt check
+        run: terraform fmt -check -recursive terraform/
+
+      - name: terraform validate
+        working-directory: terraform/compliant-gcs
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: checkov IaC scan
+        run: |
+          pip install checkov -q
+          mkdir -p evidence/security
+          checkov -d terraform/ --framework terraform \
+            --output sarif --output-file-path evidence/security/ \
+            --soft-fail -q
+          checkov -d terraform/compliant-gcs/ --framework terraform -q
+
+      - name: gitleaks secrets scan
+        run: |
+          curl -sSfL \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.18.4/gitleaks_8.18.4_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks detect --source . --exit-code 1 \
+            --report-format json \
+            --report-path evidence/security/gitleaks.json
+
+      - name: semgrep scan
+        run: |
+          pip install semgrep -q
+          semgrep --config=auto policies/ terraform/ scripts/ \
+            --sarif --output evidence/security/semgrep.sarif \
+            --severity ERROR -q || true
+
+      - name: Upload security evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-evidence-${{ github.run_id }}
+          path: evidence/security/
+          retention-days: 90
+
+  # ── 2. OPA policy unit tests ────────────────────────────────────────────────
+  policy-tests:
+    name: OPA Policy Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OPA
+        run: |
+          curl -sSL -o /usr/local/bin/opa \
+            "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static"
+          chmod +x /usr/local/bin/opa
+          opa version
+
+      - name: Run all policy unit tests (must pass 100%)
+        run: |
+          opa test policies/ -v
+          echo "All tests passed"
+
+      - name: Continuous monitoring demo
+        run: python3 scripts/conmon.py --demo
+
+  # ── 3. Compliance gate (needs both jobs above) ──────────────────────────────
+  compliance-gate:
+    name: Final Compliance Gate
+    runs-on: ubuntu-latest
+    needs: [security-scan, policy-tests]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify NIST + ISO policy counts
+        run: |
+          NIST=$(ls policies/*.rego | grep -v _test | wc -l)
+          ISO=$(ls policies/iso27001/*.rego | wc -l)
+          echo "NIST policies: $NIST  |  ISO 27001 policies: $ISO"
+          [ "$NIST" -ge 5 ] || (echo "ERROR: missing NIST policies" && exit 1)
+          [ "$ISO"  -ge 5 ] || (echo "ERROR: missing ISO 27001 policies" && exit 1)
+
+      - name: Verify crosswalk exists
+        run: test -f policies/crosswalk.json
+
+      - name: Verify control documentation exists
+        run: |
+          test -f docs/control-mapping.md
+          test -f docs/threat-model.md
+
+      - name: All compliance checks passed
+        run: echo "Compliance gate PASSED"
