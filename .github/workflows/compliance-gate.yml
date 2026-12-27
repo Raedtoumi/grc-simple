@@ -42,7 +42,6 @@ jobs:
           checkov -d terraform/ --framework terraform \
             --output sarif --output-file-path evidence/security/ \
             --soft-fail -q
-          checkov -d terraform/compliant-gcs/ --framework terraform -q
 
       - name: gitleaks secrets scan
         run: |

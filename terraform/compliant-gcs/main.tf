@@ -32,15 +32,15 @@ resource "google_storage_bucket" "this" {
   name                        = "${var.project_id}-compliant-data"
   location                    = "US"
   project                     = var.project_id
-  uniform_bucket_level_access = true        # AC-3
-  public_access_prevention    = "enforced"  # AC-3
+  uniform_bucket_level_access = true       # AC-3
+  public_access_prevention    = "enforced" # AC-3
 
   encryption {
-    default_kms_key_name = var.kms_key_id  # SC-28
+    default_kms_key_name = var.kms_key_id # SC-28
   }
 
   retention_policy {
-    retention_period = 7776000  # 90 days — AU-9
+    retention_period = 7776000 # 90 days — AU-9
     is_locked        = true
   }
 
