@@ -41,7 +41,7 @@ jobs:
           mkdir -p evidence/security
           checkov -d terraform/ --framework terraform \
             --output sarif --output-file-path evidence/security/ \
-            --soft-fail -q
+            --soft-fail --compact
 
       - name: gitleaks secrets scan
         run: |
@@ -57,7 +57,7 @@ jobs:
           pip install semgrep -q
           semgrep --config=auto policies/ terraform/ scripts/ \
             --sarif --output evidence/security/semgrep.sarif \
-            --severity ERROR -q || true
+            --severity ERROR || true
 
       - name: Upload security evidence
         uses: actions/upload-artifact@v4
